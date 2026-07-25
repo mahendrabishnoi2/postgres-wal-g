@@ -12,19 +12,15 @@ with WAL-G 3.0.8.
 Every push to `main`, version tag, or manual workflow run publishes to GHCR:
 
 ```text
-ghcr.io/<github-owner>/postgres-wal-g:postgres-18
-ghcr.io/<github-owner>/postgres-wal-g:postgres-18-wal-g-3.0.8
-ghcr.io/<github-owner>/postgres-wal-g:postgres-18-sha-<commit>
-ghcr.io/<github-owner>/postgres-wal-g:latest
+ghcr.io/mahendrabishnoi2/postgres-wal-g:18-alpine
+ghcr.io/mahendrabishnoi2/postgres-wal-g:18-alpine-wal-g-3.0.8
+ghcr.io/mahendrabishnoi2/postgres-wal-g:18-alpine-sha-<commit>
+ghcr.io/mahendrabishnoi2/postgres-wal-g:alpine
 ```
 
-Replace `18` with any PostgreSQL version in the build matrix. `latest` points
+Replace `18` with any PostgreSQL version in the build matrix. `alpine` points
 to the newest PostgreSQL version in the matrix. A weekly scheduled build pulls
 in patched official PostgreSQL and Alpine base images.
-
-GitHub's automatically generated `GITHUB_TOKEN` is used for GHCR; no registry
-secret is required. On the first publication, change the package visibility in
-the repository or organization package settings if the image should be public.
 
 ## Build locally
 
@@ -46,7 +42,7 @@ secret files. For example, for an S3-compatible destination:
 ```yaml
 services:
   postgres:
-    image: ghcr.io/<github-owner>/postgres-wal-g:postgres-18
+    image: ghcr.io/mahendrabishnoi2/postgres-wal-g:18-alpine
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
       WALG_S3_PREFIX: s3://postgres-backups/production

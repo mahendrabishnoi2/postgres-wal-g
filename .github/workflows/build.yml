@@ -77,13 +77,13 @@ jobs:
         with:
           images: ${{ steps.image.outputs.name }}
           tags: |
-            type=raw,value=postgres-${{ matrix.postgres }}
-            type=raw,value=postgres-${{ matrix.postgres }}-wal-g-${{ env.WAL_G_VERSION }}
-            type=sha,prefix=postgres-${{ matrix.postgres }}-sha-
-            type=raw,value=latest,enable=${{ matrix.postgres == '18' }}
+            type=raw,value=${{ matrix.postgres }}-alpine
+            type=raw,value=${{ matrix.postgres }}-alpine-wal-g-${{ env.WAL_G_VERSION }}
+            type=sha,prefix=${{ matrix.postgres }}-alpine-sha-
+            type=raw,value=alpine,enable=${{ matrix.postgres == '18' }}
           labels: |
             org.opencontainers.image.title=PostgreSQL ${{ matrix.postgres }} with WAL-G
-            org.opencontainers.image.version=postgres-${{ matrix.postgres }}-wal-g-${{ env.WAL_G_VERSION }}
+            org.opencontainers.image.version=${{ matrix.postgres }}-alpine-wal-g-${{ env.WAL_G_VERSION }}
 
       - name: Build and publish
         uses: docker/build-push-action@v6

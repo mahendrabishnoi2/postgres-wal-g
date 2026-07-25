@@ -47,7 +47,7 @@ LABEL org.opencontainers.image.title="PostgreSQL ${POSTGRES_VERSION} with WAL-G"
       org.opencontainers.image.description="Official PostgreSQL Alpine image with WAL-G backup tooling" \
       org.opencontainers.image.source="https://github.com/${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
-      org.opencontainers.image.version="postgres-${POSTGRES_VERSION}-wal-g-${WAL_G_VERSION}"
+      org.opencontainers.image.version="${POSTGRES_VERSION}-alpine-wal-g-${WAL_G_VERSION}"
 
 RUN apk add --no-cache \
         brotli-libs \
