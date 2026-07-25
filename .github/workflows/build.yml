@@ -1,0 +1,107 @@
+name: Build and publish images
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/build.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/build.yml
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WAL_G_VERSION: 3.0.8
+  WAL_G_COMMIT: f81943e64bdf97aa66f6c52fec55114703f97af7
+  GO_VERSION: "1.25"
+
+jobs:
+  build:
+    name: PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres:
+          - "14"
+          - "15"
+          - "16"
+          - "17"
+          - "18"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        if: github.event_name != 'pull_request'
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Prepare GHCR image name
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: echo "name=ghcr.io/${OWNER,,}/postgres-wal-g" >> "${GITHUB_OUTPUT}"
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate image metadata
+        id: metadata
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=raw,value=postgres-${{ matrix.postgres }}
+            type=raw,value=postgres-${{ matrix.postgres }}-wal-g-${{ env.WAL_G_VERSION }}
+            type=sha,prefix=postgres-${{ matrix.postgres }}-sha-
+            type=raw,value=latest,enable=${{ matrix.postgres == '18' }}
+          labels: |
+            org.opencontainers.image.title=PostgreSQL ${{ matrix.postgres }} with WAL-G
+            org.opencontainers.image.version=postgres-${{ matrix.postgres }}-wal-g-${{ env.WAL_G_VERSION }}
+
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
+          push: ${{ github.event_name != 'pull_request' }}
+          pull: true
+          build-args: |
+            GO_VERSION=${{ env.GO_VERSION }}
+            POSTGRES_VERSION=${{ matrix.postgres }}
+            WAL_G_VERSION=${{ env.WAL_G_VERSION }}
+            WAL_G_COMMIT=${{ env.WAL_G_COMMIT }}
+            BUILD_DATE=${{ fromJSON(steps.metadata.outputs.json).labels['org.opencontainers.image.created'] }}
+            VCS_REF=${{ github.repository }}
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          cache-from: type=gha,scope=postgres-${{ matrix.postgres }}
+          cache-to: type=gha,mode=max,scope=postgres-${{ matrix.postgres }}
+          provenance: mode=max
+          sbom: true
